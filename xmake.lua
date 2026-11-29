@@ -6,8 +6,11 @@
 add_rules("mode.release")
 add_repositories("ens ens-repository")
 
-add_requires("llvm 21.1.0")
-add_requires("libllvm 21.1.0", { configs = { lld = true, clang = false, target_x86 = true, target_aarch64 = true,
+-- the version this run builds, from the workflow's llvm_version input: a platform still on an older
+-- LLVM is built by asking for that version, since the package definitions carry what each one has
+local llvm_version = os.getenv("LLVM_VERSION") or "21.1.0"
+add_requires("llvm " .. llvm_version)
+add_requires("libllvm " .. llvm_version, { configs = { lld = true, clang = false, target_x86 = true, target_aarch64 = true,
                                              cxflags = is_plat("macosx") and "--target=arm64-apple-macos15.0" or nil } })
 
 target("packages")

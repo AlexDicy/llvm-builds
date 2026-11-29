@@ -25,6 +25,10 @@ on:
         description: "Windows arm64"
         type: boolean
         default: true
+      llvm_version:
+        description: "LLVM version these platforms build. Windows takes upstream's 23.1.4, which its standard library accepts; Linux and macOS stay on 21.1.0 until they are bumped."
+        type: string
+        default: "21.1.0"
       publish:
         description: "Publish the release, or leave it as a draft to be added to and published by hand"
         type: boolean
@@ -32,7 +36,7 @@ on:
       tag:
         description: "Release tag to publish under (must be unused: published releases are immutable)"
         type: string
-        default: "llvm-21.1.0-1"
+        default: "llvm-23.1.4-r1"
 
 permissions:
   contents: write
@@ -89,7 +93,9 @@ jobs:
     env:
       # the xmake Ens's own CI pins, so the configure here matches the configure there
       XMAKE_VERSION: '3.1.1'
-      LLVM_VERSION: '21.1.0'
+      # xmake.lua requires this version, and the assets are named for it, so one run builds one
+      # version on every platform it was asked for
+      LLVM_VERSION: ${{ github.event.inputs.llvm_version }}
     steps:
       - uses: actions/checkout@v4
 

@@ -34,6 +34,7 @@ package("libllvm")
     if is_plat("windows") and is_arch("arm64") then
         add_urls("https://github.com/llvm/llvm-project/releases/download/llvmorg-$(version)/clang+llvm-$(version)-aarch64-pc-windows-msvc.tar.xz")
         add_versions("21.1.0", "c2869e4173ed18185fa599174faeedab3fdaaf1fd86926d4b62df9bf137bef53")
+        add_versions("23.1.4", "f0d2e32424850ffb9b6aef190587a8298353d858a8a7260f490c173fe98d6811")
         -- The LLVM shared library cannot be built under windows.
         add_configs("shared", {description = "Build shared library.", default = false, type = "boolean", readonly = true})
         add_configs("runtimes",   {description = "Set vs compiler runtime.", default = "MT", readonly = true})
@@ -43,16 +44,22 @@ package("libllvm")
         add_syslinks("psapi", "shell32", "ole32", "uuid", "advapi32", "ws2_32", "ntdll", "version",
             "wsock32", "bcrypt")
     elseif is_plat("windows") then
-        -- pre-built
+        -- pre-built: LLVM's own archive for the target, as the arm64 branch takes, and the content
+        -- the toolchain package takes for the same version. The xmake-mirror zip the earlier
+        -- versions came from stops before 23.x, so those keep it.
+        if is_arch("x64") then
+            add_urls("https://github.com/llvm/llvm-project/releases/download/llvmorg-$(version)/clang+llvm-$(version)-x86_64-pc-windows-msvc.tar.xz", {alias = "llvm"})
+            add_versions("llvm:23.1.4", "854bffcfc84528e0ee92490ff5c178920abd358a79c3e98f053e41e3e8e4c6d2")
+        end
 
         local arch = is_arch("x64") and "64" or "32"
-        add_urls("https://github.com/xmake-mirror/llvm-windows/releases/download/$(version)/clang+llvm-$(version)-win" .. arch .. ".zip")
+        add_urls("https://github.com/xmake-mirror/llvm-windows/releases/download/$(version)/clang+llvm-$(version)-win" .. arch .. ".zip", {alias = "mirror"})
         if is_arch("x64") then
-            add_versions("19.1.7", "c6e058c6012f499811caa1ec037cc1b5c2fd2f8c20cc3315cae602cbd6c81a5e")
-            add_versions("21.1.0", "130d0067de849be36c0ec84c6d515bd310cab324a4cc95d8cc71a1d3c6c730f4")
+            add_versions("mirror:19.1.7", "c6e058c6012f499811caa1ec037cc1b5c2fd2f8c20cc3315cae602cbd6c81a5e")
+            add_versions("mirror:21.1.0", "130d0067de849be36c0ec84c6d515bd310cab324a4cc95d8cc71a1d3c6c730f4")
         elseif is_arch("x86") then
-            add_versions("19.1.7", "8fded42dfa7fede876057e3a857073a5df15649df62a6f1c352588f65569d940")
-            add_versions("21.1.0", "36b9a55e237b2db404aa621aacb8538b56dabc6f49b8927dc1109e8123524d5f")
+            add_versions("mirror:19.1.7", "8fded42dfa7fede876057e3a857073a5df15649df62a6f1c352588f65569d940")
+            add_versions("mirror:21.1.0", "36b9a55e237b2db404aa621aacb8538b56dabc6f49b8927dc1109e8123524d5f")
         end
 
         -- The LLVM shared library cannot be built under windows.
