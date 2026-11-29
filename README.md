@@ -25,8 +25,19 @@ lives. When Ens changes its LLVM version, its configs, or that build, mirror it 
 
 ## Running it
 
-Actions -> build -> Run workflow, tick the platforms, give a release tag (`llvm-23.1.4-r1`). Each
-ticked platform is its own job and they run in parallel; the release job publishes the archives.
+The build runs in two phases, because a GitHub job is capped at six hours and building the toolchain
+from source takes about two and a half. Each phase is a dispatch of `build` with the `packages` input.
+
+1. **toolchain**: tick the Linux platforms (macOS and Windows toolchains are already in
+   `llvm-23.1.4-r1`). Tag: `llvm-23.1.4-r1`, the one the `published` scheme of `llvm` names. The
+   release is staged as a draft and the run adds to it.
+2. Publish that tag. Its URLs are what the `published` scheme of the `llvm` package resolves, so the
+   libraries cannot be built until it is public.
+3. **libraries**: tick the platforms, set `packages` to `libraries` and the tag to an unused one. The
+   job builds `libllvm` against the published toolchain, so it never compiles a toolchain.
+
+Each ticked platform is its own job and they run in parallel; the release job publishes the archives
+only when every ticked platform is present.
 
 | input | runner |
 |---|---|
