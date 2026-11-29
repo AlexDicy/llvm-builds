@@ -26,7 +26,11 @@ on:
         type: boolean
         default: true
       llvm_version:
-        description: "LLVM version these platforms build. Windows takes upstream's 23.1.4, which its standard library accepts; Linux and macOS stay on 21.1.0 until they are bumped."
+        description: "LLVM version of the toolchain these platforms build. A release carries 21.1.0; 23.1.4 is built from source where a release does not carry it, and taken from LLVM on Windows."
+        type: string
+        default: "21.1.0"
+      libllvm_version:
+        description: "LLVM version of the libraries, which move behind the toolchain."
         type: string
         default: "21.1.0"
       publish:
@@ -93,9 +97,10 @@ jobs:
     env:
       # the xmake Ens's own CI pins, so the configure here matches the configure there
       XMAKE_VERSION: '3.1.1'
-      # xmake.lua requires this version, and the assets are named for it, so one run builds one
-      # version on every platform it was asked for
+      # xmake.lua requires these versions, and the assets are named for them, so one run builds one
+      # version of each package on every platform it was asked for
       LLVM_VERSION: ${{ github.event.inputs.llvm_version }}
+      LIBLLVM_VERSION: ${{ github.event.inputs.libllvm_version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -154,7 +159,12 @@ jobs:
           global=$(xmake l -c 'import("core.base.global"); print(global.directory())' | tail -1)
           echo "global dir: $global"
           for name in llvm libllvm; do
-            dir=$(find "$global/packages/l/$name/$LLVM_VERSION" -mindepth 1 -maxdepth 1 -type d | head -1)
+            # the version this package is at, which the toolchain may carry ahead of the libraries
+            case "$name" in
+              llvm) version="$LLVM_VERSION" ;;
+              libllvm) version="$LIBLLVM_VERSION" ;;
+            esac
+            dir=$(find "$global/packages/l/$name/$version" -mindepth 1 -maxdepth 1 -type d | head -1)
             test -n "$dir"
             # the C++ runtime built on this image, so a consumer merges these instead of whatever
             # its own machine has: a newer glibc's libstdc++ references symbols older systems lack
@@ -165,7 +175,7 @@ jobs:
               cp "$(dirname "$(g++ -print-libgcc-file-name)")/libgcc_eh.a" "$dir/lib/gcc/"
               ls -l "$dir/lib/gcc"
             fi
-            out="llvm-$LLVM_VERSION-${{ matrix.slug }}-$name.tar.xz"
+            out="llvm-$version-${{ matrix.slug }}-$name.tar.xz"
             rm -f "$out"
             tar -cJf "$out" -C "$dir" . || { rm -f "$out"; (cd "$dir" && 7z a -txz "$GITHUB_WORKSPACE/$out" ./* > /dev/null); }
             ls -l "$out"
