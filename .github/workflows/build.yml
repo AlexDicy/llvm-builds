@@ -238,7 +238,12 @@ jobs:
           fi
           (cd assets && sha256sum ./*.tar.xz > SHA256SUMS.txt)
           cat assets/SHA256SUMS.txt
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --notes "The LLVM packages ens links against, built from source on the platform each asset names. Native objects, no LTO." 2>/dev/null || true
+          # create the draft only when no release of this tag exists, drafts included: a second create
+          # leaves an empty duplicate beside the draft that holds the assets
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
+          if [ -z "$existing" ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --notes "The LLVM packages ens links against, built from source on the platform each asset names. Native objects, no LTO."
+          fi
           gh release upload "$TAG" assets/llvm-*.tar.xz assets/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
           if [ "$PUBLISH" = "true" ]; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
