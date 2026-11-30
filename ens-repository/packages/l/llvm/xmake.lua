@@ -16,6 +16,7 @@ package("llvm")
     add_schemes("published", "source")
 
     local release = "https://github.com/AlexDicy/llvm-builds/releases/download/llvm-21.1.0-r2/llvm-21.1.0-"
+    local toolchain = "https://github.com/AlexDicy/llvm-builds/releases/download/llvm-23.1.4-r1/llvm-23.1.4-"
     local upstream = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$(version)/clang+llvm-$(version)-"
     local source_tarball = "https://github.com/llvm/llvm-project/releases/download/llvmorg-$(version)/llvm-project-$(version).src.tar.xz"
 
@@ -28,13 +29,19 @@ package("llvm")
             if is_arch("arm64", "aarch64") then
                 published:add("urls", release .. "linux-arm64-llvm.tar.xz")
                 published:add("versions", "21.1.0", "3ad6dd3759f088171de3f678ce072e142412f5bd15c00580b9298cfc9ac8628b")
+                published:add("urls", toolchain .. "linux-arm64-llvm.tar.xz", {alias = "toolchain"})
+                published:add("versions", "toolchain:23.1.4", "ad37aa23a5eebbdef17fbff9fba47c704ec7c13d47274b0e471119caf0821003")
             else
                 published:add("urls", release .. "linux-x64-llvm.tar.xz")
                 published:add("versions", "21.1.0", "b854d5f70450d36b3b19f05813b4ecd76b6038415853f49e78d4a4d9bc36a9c6")
+                published:add("urls", toolchain .. "linux-x64-llvm.tar.xz", {alias = "toolchain"})
+                published:add("versions", "toolchain:23.1.4", "abb5489fca1373f3173b37dc3c2561a0c313f35b912ba51a90e04b349bf27d75")
             end
         elseif is_plat("macosx") then
             published:add("urls", release .. "macos-arm64-llvm.tar.xz")
             published:add("versions", "21.1.0", "14bdfaec139cc73e970eade4de0d59ea586d47fa38b79df9973eb3d6ae6d4000")
+            published:add("urls", toolchain .. "macos-arm64-llvm.tar.xz", {alias = "toolchain"})
+            published:add("versions", "toolchain:23.1.4", "61700cb74bfdb55e5dc913ce6fc2b420aecaa0db5e1bf2f2e72a0557aee8fa6f")
         elseif is_plat("windows") then
             -- LLVM's own archive for the target, which is what a release carries repacked, so a
             -- version ahead of the release needs no asset published first
